@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "cratbox": {
+      "args": [
+        "mcp",
+        "--project",
+        "995162b7-3164-435e-b8e4-bc61596a7e75"
+      ],
+      "command": "cratbox",
+      "trust": false
+    }
+  }
+}
