@@ -4,7 +4,7 @@
     "@hedge/infra": "file:../../packages/infra",
     "@hedge/shared": "file:../../packages/shared",
     "express": "5.3.0",
-    "express-rate-limit": "8.7.5",
+    "express-rate-limit": "8.7.6",
     "helmet": "8.3.0",
     "pino": "10.4.0",
     "zod": "4.6.7"
