@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+.cratbox/
+.DS_Store
+*.log
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+.vercel
+.netlify

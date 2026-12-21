@@ -1,0 +1,12 @@
+.git
+.gitignore
+.env
+.env.*
+.cratbox/
+node_modules
+.next
+out
+coverage
+Dockerfile
+.dockerignore
+*.md

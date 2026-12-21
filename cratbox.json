@@ -1,0 +1,33 @@
+{
+  "//": "Managed by cratbox: the app's structure. `cratbox` reads it to add apps.",
+  "apps": [
+    {
+      "deploy": true,
+      "host": "vercel",
+      "kind": "web",
+      "name": "web",
+      "path": "apps/web",
+      "port": 3000,
+      "stack": "nextjs"
+    },
+    {
+      "deploy": true,
+      "host": "server",
+      "kind": "api",
+      "name": "api",
+      "path": "apps/api",
+      "port": 8080,
+      "stack": "node"
+    }
+  ],
+  "backing": [],
+  "branch": "main",
+  "name": "hedge",
+  "packages": [
+    "shared",
+    "db",
+    "infra"
+  ],
+  "structure": "monorepo",
+  "version": 1
+}

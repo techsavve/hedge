@@ -1,0 +1,47 @@
+{
+  "dependencies": {
+    "@hedge/db": "file:../../packages/db",
+    "@hedge/infra": "file:../../packages/infra",
+    "@hedge/shared": "file:../../packages/shared",
+    "express": "5.3.0",
+    "express-rate-limit": "8.7.5",
+    "helmet": "8.3.0",
+    "pino": "10.4.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/node": "24.19.2",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "name": "@hedge/api",
+  "private": true,
+  "main": "./dist/src/embedded.js",
+  "types": "./dist/src/embedded.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/src/embedded.d.ts",
+      "default": "./dist/src/embedded.js"
+    },
+    "./embedded": {
+      "types": "./dist/src/embedded.d.ts",
+      "default": "./dist/src/embedded.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "node --env-file-if-exists=.env --watch src/server.ts",
+    "start": "node dist/src/server.js",
+    "migrate": "node --env-file-if-exists=.env src/scripts/migrate.ts",
+    "migrate:prod": "node dist/src/scripts/migrate.js",
+    "create-admin": "node --env-file-if-exists=.env src/scripts/create-admin.ts",
+    "seed:demo": "node --env-file-if-exists=.env src/scripts/seed-demo.ts",
+    "test": "node --env-file-if-exists=.env.test --test --test-concurrency=1 \"test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

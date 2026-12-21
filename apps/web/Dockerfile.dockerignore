@@ -1,0 +1,11 @@
+# Build context for apps/web/Dockerfile (built from the repository root).
+*
+!packages/
+!apps/web/
+**/node_modules
+**/dist
+**/.next
+**/.env
+**/.env.*
+!**/.env.example
+**/.git

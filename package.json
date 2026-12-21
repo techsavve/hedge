@@ -1,0 +1,17 @@
+{
+  "//": "Managed by cratbox. Each app keeps its own dependencies and lockfile in apps/<app>.",
+  "engines": {
+    "node": ">=24"
+  },
+  "name": "hedge",
+  "private": true,
+  "scripts": {
+    "apps": "node scripts/workspace.mjs list",
+    "build": "node scripts/workspace.mjs build",
+    "down": "docker compose down",
+    "setup": "node scripts/workspace.mjs setup",
+    "test": "node scripts/workspace.mjs test",
+    "up": "docker compose up --build -d"
+  },
+  "type": "module"
+}

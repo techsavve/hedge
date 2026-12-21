@@ -1,0 +1,107 @@
+# One pipeline for the whole monorepo: only the apps a change touches are
+# tested and built. Managed by cratbox — regenerated when apps are added.
+name: ci
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: changed apps
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      apps: ${{ steps.diff.outputs.apps }}
+      images: ${{ steps.diff.outputs.images }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: diff
+        name: Find the apps this change touches
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          all='["web","api"]'
+          typescript='["web","api"]'
+          images='[{"app":"web","context":".","dockerfile":"apps/web/Dockerfile"},{"app":"api","context":".","dockerfile":"apps/api/Dockerfile"}]'
+          if [ -z "${BASE:-}" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            apps="$all"
+          else
+            changed="$(git diff --name-only "$BASE" "$HEAD")"
+            if printf '%s\n' "$changed" | grep -qE '^(\.github/workflows/|cratbox\.json$)'; then
+              apps="$all"
+            else
+              apps="$(printf '%s\n' "$changed" | sed -n 's#^apps/\([^/]*\)/.*#\1#p' | jq -R . | jq -sc 'unique')"
+              if printf '%s\n' "$changed" | grep -q '^packages/'; then
+                apps="$(jq -nc --argjson a "$apps" --argjson b "$typescript" '$a + $b | unique')"
+              fi
+              apps="$(jq -nc --argjson a "$apps" --argjson all "$all" '[$a[] | select(. as $x | $all | index($x))]')"
+            fi
+          fi
+          echo "apps=$apps" >> "$GITHUB_OUTPUT"
+          echo "images=$(jq -nc --argjson a "$apps" --argjson i "$images" '[$i[] | select(.app as $x | $a | index($x))]')" >> "$GITHUB_OUTPUT"
+          echo "Apps to check: $apps"
+
+  app-web:
+    name: web
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.apps), 'web')
+    uses: ./.github/workflows/_app-web.yml
+
+  app-api:
+    name: api
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.apps), 'api')
+    uses: ./.github/workflows/_app-api.yml
+
+  images:
+    name: image · ${{ matrix.app }}
+    needs: changes
+    if: needs.changes.outputs.images != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.changes.outputs.images) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build the production image (not pushed)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: false
+          cache-from: type=gha,scope=${{ matrix.app }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.app }}
+
+  ci:
+    name: ci
+    if: always()
+    needs: [changes, app-web, app-api, images]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every check passed or was skipped
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: echo "$RESULTS" | jq -e 'all(.[]; . == "success" or . == "skipped")'

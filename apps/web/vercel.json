@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "cd ../.. && node scripts/vercel-install.mjs",
+  "buildCommand": "cd ../.. && node scripts/vercel-build.mjs",
+  "crons": [
+    {
+      "path": "/api/cron/sweep-sessions",
+      "schedule": "0 3 * * *"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local state
+.cratbox/
+.DS_Store
+*.log
+
+# Build output and dependencies
+node_modules/
+.next/
+dist/
+build/
+out/
+coverage/
+target/
+__pycache__/
+*.pyc
+.venv/
+.expo/

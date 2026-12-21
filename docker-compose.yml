@@ -1,0 +1,70 @@
+# Managed by cratbox: local development (`make up`); production settings in docker-compose.prod.yml.
+name: hedge
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hedge
+      POSTGRES_PASSWORD: hedge
+      POSTGRES_DB: hedge
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hedge"]
+      interval: 3s
+      retries: 20
+
+  # Applies pending migrations, then exits; the API starts after it succeeds.
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    command: ["node", "dist/src/scripts/migrate.js"]
+    environment:
+      DATABASE_URL: postgres://hedge:hedge@db:5432/hedge
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - path: ./.env
+        required: false
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: "8080"
+      NODE_ENV: development
+      DATABASE_URL: postgres://hedge:hedge@db:5432/hedge
+      WEB_URL: http://localhost:3000
+      COOKIE_SECURE: "false"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - path: ./.env
+        required: false
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      API_URL: http://api:8080
+    depends_on:
+      - api
+
+volumes:
+  db-data:
